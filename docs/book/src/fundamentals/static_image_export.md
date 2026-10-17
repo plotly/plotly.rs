@@ -110,9 +110,6 @@ exporter.close();
 - **SVG**: Scalable Vector Graphics
 - **PDF**: Portable Document Format
 
-### Deprecated
-- **EPS**: Encapsulated PostScript (will be removed in version 0.15.0)
-
 ## String Export
 
 For web applications or APIs, you can export to strings:
