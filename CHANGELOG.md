@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 ### Fixed
 
 - `Plot::add_frames` no longer adds every frame twice when the plot has no frames yet
+- `LayoutPolar`, its axes, `PolarTickMode` and the geo `Rotation` no longer serialize unset fields as `null`. plotly.js applies a layout template only to attributes that are absent, so the `null`s overrode the theme: a polar subplot drew a white background on a dark template
 
 ## [0.14.1] - 2026-02-15
 
