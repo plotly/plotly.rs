@@ -57,8 +57,8 @@ where
     legend_group_title: Option<LegendGroupTitle>,
     opacity: Option<f64>,
     ids: Option<Vec<String>>,
-    /// Extra data for each bar, available in hover templates as `%{customdata}`
-    /// and in hover, click, and selection events.
+    // Deriving the setter would add a variant to the exhaustive RestyleBar enum.
+    #[field_setter(skip)]
     #[serde(rename = "customdata")]
     custom_data: Option<NumOrStringCollection>,
     base: Option<Dim<f64>>,
@@ -170,6 +170,13 @@ where
             y: Some(y),
             ..Default::default()
         })
+    }
+
+    /// Extra data for each bar, available in hover templates as `%{customdata}`
+    /// and in hover, click, and selection events.
+    pub fn custom_data(mut self, value: Vec<impl Into<NumOrString> + Clone>) -> Box<Self> {
+        self.custom_data = Some(value.into());
+        Box::new(self)
     }
 }
 
