@@ -57,6 +57,10 @@ where
     legend_group_title: Option<LegendGroupTitle>,
     opacity: Option<f64>,
     ids: Option<Vec<String>>,
+    /// Extra data for each bar, available in hover templates as `%{customdata}`
+    /// and in hover, click, and selection events.
+    #[serde(rename = "customdata")]
+    custom_data: Option<NumOrStringCollection>,
     base: Option<Dim<f64>>,
     width: Option<f64>,
     offset: Option<Dim<f64>>,
@@ -195,11 +199,32 @@ mod tests {
     }
 
     #[test]
+    fn serialize_bar_custom_data() {
+        let bar = Bar::new(vec!["A", "B"], vec![3, 4])
+            .base_array(vec![1.0, 2.0])
+            .custom_data(vec![20, 10])
+            .hover_template("%{customdata}");
+
+        assert_eq!(
+            to_value(bar).unwrap(),
+            json!({
+                "type": "bar",
+                "x": ["A", "B"],
+                "y": [3, 4],
+                "base": [1.0, 2.0],
+                "customdata": [20, 10],
+                "hovertemplate": "%{customdata}",
+            })
+        );
+    }
+
+    #[test]
     fn serialize_bar() {
         let bar = Bar::new(vec![1, 2], vec![3, 4])
             .alignment_group("alignment_group")
             .clip_on_axis(true)
             .constrain_text(ConstrainText::Both)
+            .custom_data(vec!["first", "second"])
             .error_x(ErrorData::new(ErrorType::Constant))
             .error_y(ErrorData::new(ErrorType::Percent))
             .hover_info(HoverInfo::All)
@@ -268,6 +293,7 @@ mod tests {
             "error_y": {"type": "percent"},
             "cliponaxis": true,
             "constraintext": "both",
+            "customdata": ["first", "second"],
             "hoverlabel": {},
             "insidetextanchor": "end",
             "insidetextfont": {},
