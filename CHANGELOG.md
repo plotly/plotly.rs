@@ -26,9 +26,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ### Changed
 
+- [[#457](https://github.com/plotly/plotly.rs/issues/457)] `layout::Axis::tick_values` now accepts strings as well as numbers (`NumOrStringCollection`, like `category_array`). On a category axis plotly.js resolves a tick value by category name before index, so numeric-looking categories need string tick values to label the right bars. Existing numeric calls such as `.tick_values(vec![1.0, 2.0])` compile and serialize unchanged. Arguments whose element type was inferred from the old `Vec<f64>` parameter (an empty `vec![]`, `.collect()`, `Default::default()`) no longer infer (breaking change), annotate them, e.g. `Vec::<f64>::new()` or `.collect::<Vec<f64>>()`
 - [[#406](https://github.com/plotly/plotly.rs/issues/406)] Upgrade bundled plotly.js from 3.0.1 to 3.6.0
 - [[#419](https://github.com/plotly/plotly.rs/issues/419)] Upgrade bundled plotly.js from 3.6.0 to 3.7.0
 - [[#422](https://github.com/plotly/plotly.rs/issues/422)] Add layout-level `uirevision` to preserve UI state (zoom/pan/selection) across re-renders (complements the trace-level `uirevision` added in #421)
+
+### Fixed
+
+- `Plot::add_frames` no longer adds every frame twice when the plot has no frames yet
+- `LayoutPolar`, its axes, `PolarTickMode` and the geo `Rotation` no longer serialize unset fields as `null`. plotly.js applies a layout template only to attributes that are absent, so the `null`s overrode the theme: a polar subplot drew a white background on a dark template
 
 ## [0.14.1] - 2026-02-15
 
