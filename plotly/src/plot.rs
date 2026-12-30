@@ -236,19 +236,15 @@ impl Plot {
 
     /// Add a single frame to the animation sequence.
     pub fn add_frame(&mut self, frame: Frame) -> &mut Self {
-        if self.frames.is_none() {
-            self.frames = Some(Vec::new());
-        }
-        self.frames.as_mut().unwrap().push(frame);
+        self.frames.get_or_insert_with(Vec::new).push(frame);
         self
     }
 
     /// Add multiple frames to the animation sequence.
     pub fn add_frames(&mut self, frames: &[Frame]) -> &mut Self {
-        if self.frames.is_none() {
-            self.frames = Some(frames.to_vec());
-        }
-        self.frames.as_mut().unwrap().extend(frames.iter().cloned());
+        self.frames
+            .get_or_insert_with(Vec::new)
+            .extend(frames.iter().cloned());
         self
     }
 
@@ -1029,6 +1025,16 @@ mod tests {
         let plot2 = plot1.clone();
 
         assert!(plot1 == plot2);
+    }
+
+    #[test]
+    fn add_frames_does_not_duplicate() {
+        let mut plot = Plot::new();
+        plot.add_frames(&[Frame::new(), Frame::new()]);
+        assert_eq!(plot.frame_count(), 2);
+        plot.add_frames(&[Frame::new()]);
+        plot.add_frame(Frame::new());
+        assert_eq!(plot.frame_count(), 4);
     }
 
     #[test]
