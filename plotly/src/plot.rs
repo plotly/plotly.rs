@@ -310,6 +310,57 @@ impl Plot {
         Plot::show_with_default_app(path);
     }
 
+    /// Display the fully rendered HTML `Plot` in the default system browser,
+    /// returning an error if the file cannot be written or opened.
+    ///
+    /// Unlike `Plot::show`, this method returns an error instead of panicking
+    /// when the system opener is missing. It also returns an error when
+    /// the opener exits unsuccessfully on Linux, other Unix systems, or macOS.
+    ///
+    /// On Windows, Explorer is started without waiting for it to exit, as with
+    /// `Plot::show`.
+    #[cfg(all(not(target_family = "wasm"), not(target_os = "android")))]
+    pub fn try_show(&self) -> std::io::Result<()> {
+        let rendered = self.render();
+        let mut temp = std::env::temp_dir();
+        let mut plot_name =
+            Alphanumeric.sample_string(&mut SmallRng::seed_from_u64(Self::generate_seed()), 22);
+        plot_name.push_str(".html");
+        temp.push(format!("plotly_{plot_name}"));
+
+        let result = Self::write_plot_for_browser(&temp, &rendered)
+            .and_then(Plot::try_show_with_default_app);
+        if result.is_err() {
+            let _ = std::fs::remove_file(&temp);
+        }
+        result
+    }
+
+    /// Save the fully rendered HTML `Plot` to the given filename and display it
+    /// in the default system browser, returning an error on failure.
+    ///
+    /// See `Plot::try_show` for details about the returned errors.
+    #[cfg(all(not(target_family = "wasm"), not(target_os = "android")))]
+    pub fn try_show_html<P: AsRef<Path>>(&self, filename: P) -> std::io::Result<()> {
+        let rendered = self.to_html();
+        let path = Self::write_plot_for_browser(filename.as_ref(), &rendered)?;
+        Plot::try_show_with_default_app(path)
+    }
+
+    #[cfg(all(not(target_family = "wasm"), not(target_os = "android")))]
+    fn write_plot_for_browser<'a>(path: &'a Path, rendered: &str) -> std::io::Result<&'a str> {
+        let path_str = path.to_str().ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "plot file path is not valid UTF-8",
+            )
+        })?;
+        let mut file = File::create(path)?;
+        file.write_all(rendered.as_bytes())?;
+        file.flush()?;
+        Ok(path_str)
+    }
+
     /// Display the fully rendered `Plot` as a static image of the given format
     /// in the default system browser.
     #[cfg(all(not(target_family = "wasm"), not(target_os = "android")))]
@@ -692,31 +743,56 @@ impl Plot {
             .expect("Invalid JSON structure - expected a top-level Object")
     }
 
-    #[cfg(all(unix, not(target_os = "android"), not(target_os = "macos")))]
+    #[cfg(all(not(target_family = "wasm"), not(target_os = "android")))]
     fn show_with_default_app(temp_path: &str) {
-        use std::process::Command;
-        Command::new("xdg-open")
-            .args([temp_path])
-            .output()
-            .expect(DEFAULT_HTML_APP_NOT_FOUND);
+        Self::launch_default_app(temp_path).expect(DEFAULT_HTML_APP_NOT_FOUND);
     }
 
-    #[cfg(target_os = "macos")]
-    fn show_with_default_app(temp_path: &str) {
-        use std::process::Command;
-        Command::new("open")
+    #[cfg(all(unix, not(target_os = "android")))]
+    fn launch_default_app(temp_path: &str) -> std::io::Result<std::process::Output> {
+        let command = if cfg!(target_os = "macos") {
+            "open"
+        } else {
+            "xdg-open"
+        };
+        std::process::Command::new(command)
             .args([temp_path])
             .output()
-            .expect(DEFAULT_HTML_APP_NOT_FOUND);
+    }
+
+    #[cfg(all(unix, not(target_os = "android")))]
+    fn try_show_with_default_app(temp_path: &str) -> std::io::Result<()> {
+        let output = Self::launch_default_app(temp_path)?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let message = if stderr.trim().is_empty() {
+            format!(
+                "failed to open the plot with the default application: {}",
+                output.status
+            )
+        } else {
+            format!(
+                "failed to open the plot with the default application: {}: {}",
+                output.status,
+                stderr.trim()
+            )
+        };
+        Err(std::io::Error::other(message))
     }
 
     #[cfg(target_os = "windows")]
-    fn show_with_default_app(temp_path: &str) {
-        use std::process::Command;
-        Command::new("explorer")
+    fn launch_default_app(temp_path: &str) -> std::io::Result<std::process::Child> {
+        std::process::Command::new("explorer")
             .arg(temp_path)
             .spawn()
-            .expect(DEFAULT_HTML_APP_NOT_FOUND);
+    }
+
+    #[cfg(target_os = "windows")]
+    fn try_show_with_default_app(temp_path: &str) -> std::io::Result<()> {
+        // Explorer commonly exits with a nonzero status even when it succeeds.
+        Self::launch_default_app(temp_path).map(|_| ())
     }
 
     /// Generate unique seeds for SmallRng such that file names and div names
