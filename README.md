@@ -96,6 +96,8 @@ If you only want to view the plot in the browser quickly, use the `Plot.show()` 
 plot.show(); // The default web browser will open, displaying an interactive plot
 ```
 
+Use `Plot.try_show()` to handle errors, for example when `xdg-open` is not installed on a headless system. It returns a `std::io::Result`.
+
 ## Exporting Static Images with plotly_static (Recommended)
 
 The recommended way to export static images is using the `plotly_static` backend, which uses a headless browser via WebDriver (Chrome or Firefox) for rendering. This is available via the `static_export_default` feature:

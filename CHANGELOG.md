@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ### Added
 
+- [[#435](https://github.com/plotly/plotly.rs/issues/435)] Add `Plot::try_show` and `Plot::try_show_html`, which return an error when the plot cannot be written or opened in the browser
 - [[#448](https://github.com/plotly/plotly.rs/issues/448)] Add `Bar::custom_data` for per-bar values in hover templates and events.
 - [[#445](https://github.com/plotly/plotly.rs/pull/445)] Add a Proa example composing three Plotly figures with a reusable document layout, page metadata, and chart components.
 - [[#406](https://github.com/plotly/plotly.rs/issues/406)] Expose `plotly.js` 3.1–3.6 attributes
